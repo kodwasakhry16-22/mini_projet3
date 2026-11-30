@@ -23,6 +23,7 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
     _loadItineraries();
   }
 
+
   Future<void> _loadItineraries() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -52,7 +53,8 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
     });
   }
 
-  Future<void> _saveData() async {
+
+  Future<bool> _saveData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
 
@@ -60,11 +62,25 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
         _itineraries.map((item) => item.toJson()).toList(),
       );
 
-      await prefs.setString(storageKey, data);
+      return await prefs.setString(storageKey, data);
     } catch (e) {
       debugPrint('Erreur de sauvegarde: $e');
+      return false;
     }
   }
+
+
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red : primaryGreen,
+      ),
+    );
+  }
+
 
   Future<String?> _showNameDialog({
     required String title,
@@ -85,6 +101,7 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
     );
   }
 
+
   Future<void> _addItinerary() async {
     final name = await _showNameDialog(
       title: 'Nouvel itinéraire',
@@ -93,19 +110,38 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
       action: 'Créer',
     );
 
-    if (!mounted || name == null || name.isEmpty) return;
+    if (!mounted || name == null) return;
+
+    final cleanName = name.trim();
+
+    if (_itineraries.any(
+          (item) => item.name.toLowerCase() == cleanName.toLowerCase(),
+    )) {
+      _showMessage('Cet itinéraire existe déjà.', error: true);
+      return;
+    }
 
     setState(() {
       _itineraries.add(
         _Itinerary(
           id: DateTime.now().microsecondsSinceEpoch.toString(),
-          name: name,
+          name: cleanName,
         ),
       );
     });
 
-    await _saveData();
+    final success = await _saveData();
+
+    if (mounted) {
+      _showMessage(
+        success
+            ? 'Itinéraire créé avec succès !'
+            : 'Erreur lors de la sauvegarde.',
+        error: !success,
+      );
+    }
   }
+
 
   Future<void> _addDestination(_Itinerary itinerary) async {
     final destination = await _showNameDialog(
@@ -115,25 +151,33 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
       action: 'Ajouter',
     );
 
-    if (!mounted || destination == null || destination.isEmpty) return;
+    if (!mounted || destination == null) return;
     if (!_itineraries.contains(itinerary)) return;
 
-    if (itinerary.destinations.contains(destination)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cette destination existe déjà.'),
-        ),
+    final cleanDestination = destination.trim();
+
+    if (itinerary.destinations.any(
+          (item) => item.toLowerCase() == cleanDestination.toLowerCase(),
+    )) {
+      _showMessage(
+        'Cette destination existe déjà.',
+        error: true,
       );
       return;
     }
 
     setState(() {
-      itinerary.destinations.add(destination);
+      itinerary.destinations.add(cleanDestination);
       itinerary.isSaved = false;
     });
 
-    await _saveData();
+    final success = await _saveData();
+
+    if (mounted && !success) {
+      _showMessage('Erreur lors de la sauvegarde.', error: true);
+    }
   }
+
 
   Future<void> _removeDestination(
       _Itinerary itinerary,
@@ -146,8 +190,13 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
       itinerary.isSaved = false;
     });
 
-    await _saveData();
+    final success = await _saveData();
+
+    if (mounted && !success) {
+      _showMessage('Erreur lors de la sauvegarde.', error: true);
+    }
   }
+
 
   Future<void> _reorderDestinations(
       _Itinerary itinerary,
@@ -171,23 +220,35 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
       itinerary.isSaved = false;
     });
 
-    await _saveData();
+    final success = await _saveData();
+
+    if (mounted && !success) {
+      _showMessage('Erreur lors de la sauvegarde.', error: true);
+    }
   }
+
 
   Future<void> _saveItinerary(_Itinerary itinerary) async {
     setState(() {
       itinerary.isSaved = true;
     });
 
-    await _saveData();
+    final success = await _saveData();
 
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Itinéraire enregistré avec succès !'),
-      ),
-    );
+    if (success) {
+      _showMessage('Itinéraire enregistré avec succès !');
+    } else {
+      setState(() {
+        itinerary.isSaved = false;
+      });
+
+      _showMessage(
+        'Erreur lors de la sauvegarde.',
+        error: true,
+      );
+    }
   }
 
   @override
@@ -206,6 +267,7 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
           : _buildItinerariesList(),
     );
   }
+
 
   Widget _buildEmptyPage() {
     return Center(
@@ -247,6 +309,7 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
       ),
     );
   }
+
 
   Widget _buildItinerariesList() {
     return ListView(
@@ -388,6 +451,7 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
   }
 }
 
+
 class _Itinerary {
   final String id;
   final String name;
@@ -422,6 +486,7 @@ class _Itinerary {
   }
 }
 
+
 class _NameDialog extends StatefulWidget {
   final String title;
   final String label;
@@ -443,6 +508,8 @@ class _NameDialogState extends State<_NameDialog> {
   final TextEditingController _controller =
   TextEditingController();
 
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
   @override
   void dispose() {
     _controller.dispose();
@@ -453,12 +520,30 @@ class _NameDialogState extends State<_NameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          hintText: widget.hint,
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            hintText: widget.hint,
+            border: const OutlineInputBorder(),
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Ce champ est obligatoire.';
+            }
+            return null;
+          },
+          onFieldSubmitted: (_) {
+            if (_formKey.currentState!.validate()) {
+              Navigator.of(context).pop(
+                _controller.text.trim(),
+              );
+            }
+          },
         ),
       ),
       actions: [
@@ -468,7 +553,11 @@ class _NameDialogState extends State<_NameDialog> {
         ),
         FilledButton(
           onPressed: () {
-            Navigator.of(context).pop(_controller.text.trim());
+            if (_formKey.currentState!.validate()) {
+              Navigator.of(context).pop(
+                _controller.text.trim(),
+              );
+            }
           },
           child: Text(widget.action),
         ),
