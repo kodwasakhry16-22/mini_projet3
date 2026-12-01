@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:mini_projet3/screens/favorites_page.dart';
 import 'catalogue_page.dart';
 import 'itineraries_page.dart';
 
@@ -191,11 +192,10 @@ class HomePage extends StatelessWidget {
                         description:
                         'Retrouvez bientôt tous vos lieux préférés.',
                         onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'La page Favoris sera bientôt disponible.',
-                              ),
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const FavoritesPage(),
                             ),
                           );
                         },
