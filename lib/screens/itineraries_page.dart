@@ -17,6 +17,7 @@ class _ItinerariesPageState extends State<ItinerariesPage> {
   final List<_Itinerary> _itineraries = [];
   bool _isLoading = true;
 
+
   @override
   void initState() {
     super.initState();
