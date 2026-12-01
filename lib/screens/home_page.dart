@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-
+import 'itineraries_page.dart';
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -31,6 +31,29 @@ class HomePage extends StatelessWidget {
           const Text(
             'Découvrez les plus beaux endroits de notre pays.',
             style: TextStyle(fontSize: 15),
+          ),
+
+          const SizedBox(height: 25),
+
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ItinerariesPage(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.route),
+              label: const Text('Mes itinéraires'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF183D32),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.all(15),
+              ),
+            ),
           ),
 
           const SizedBox(height: 25),
