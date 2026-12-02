@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 class CataloguePage extends StatefulWidget {
   const CataloguePage({super.key});
 
+  static get destinations => null;
+
   @override
   State<CataloguePage> createState() => _CataloguePageState();
 }

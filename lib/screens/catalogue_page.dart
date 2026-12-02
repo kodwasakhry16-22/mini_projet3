@@ -1,9 +1,10 @@
 
 import 'package:flutter/material.dart';
-
 class CataloguePage extends StatefulWidget {
   const CataloguePage({super.key});
 
+  static List<Map<String, String>> get destinations =>
+      _CataloguePageState.destinations;
   @override
   State<CataloguePage> createState() => _CataloguePageState();
 }
@@ -15,7 +16,7 @@ class _CataloguePageState extends State<CataloguePage> {
   String selectedGovernorate = 'Tous';
   String selectedCategory = 'Toutes';
 
-  final List<Map<String, String>> destinations = [
+  static final List<Map<String, String>> destinations = [
     {
       'name': 'Sidi Bou Said',
       'governorate': 'Tunis',
@@ -81,19 +82,21 @@ class _CataloguePageState extends State<CataloguePage> {
   List<String> get governorates {
     return [
       'Tous',
-      ...destinations.map((place) => place['governorate']!).toSet()
+      ...CataloguePage.destinations
+          .map((place) => place['governorate']!).toSet()
     ];
   }
 
   List<String> get categories {
     return [
       'Toutes',
-      ...destinations.map((place) => place['category']!).toSet()
+      ...CataloguePage.destinations
+          .map((place) => place['category']!).toSet()
     ];
   }
 
   List<Map<String, String>> get filteredDestinations {
-    return destinations.where((place) {
+    return CataloguePage.destinations.where((place) {
       final name = place['name']!.toLowerCase();
 
       final matchesSearch = name.contains(searchText.toLowerCase());
